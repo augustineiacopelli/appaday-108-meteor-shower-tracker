@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="en" data-tint="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meteor Shower Tracker | AppADay 108</title>
+<meta name="description" content="An honest meteor shower planner: countdown to the next peak, a corrected hourly rate for your latitude, light pollution and moonlight, plus a session planner and a best-night finder.">
+<meta name="theme-color" content="#04050a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --void:#04050a;
+  --slate:#0a0d15;
+  --slate-2:#0f131f;
+  --rule:#1c2231;
+  --rule-soft:#141926;
+  --key:#ffb45c;
+  --key-deep:#d8763a;
+  --key-glow:rgba(255,180,92,.14);
+  --ice:#7fa8d8;
+  --ash:#7f8798;
+  --ash-bright:#aab2c2;
+  --paper:#e6e9f0;
+  --good:#8fd18a;
+  --warn:#ffb45c;
+  --bad:#e0705f;
+  --ff-display:'Oxanium',system-ui,sans-serif;
+  --ff-body:'IBM Plex Sans',system-ui,sans-serif;
+  --ff-mono:'IBM Plex Mono',ui-monospace,monospace;
+  --pad:16px;
+}
+html[data-tint="red"]{
+  --key:#ff6f5e;
+  --key-deep:#a8362c;
+  --key-glow:rgba(255,111,94,.13);
+  --ice:#c1736a;
+  --paper:#f0dcd8;
+  --ash:#96736e;
+  --ash-bright:#c29b95;
+  --good:#d99b6a;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  min-height:100dvh;
+  background:
+    radial-gradient(1100px 620px at 78% -12%, rgba(255,180,92,.05), transparent 62%),
+    var(--void);
+  color:var(--paper);
+  font-family:var(--ff-body);
+  font-size:15px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  padding-bottom:40px;
+}
+html[data-tint="red"] body{
+  background:radial-gradient(1100px 620px at 78% -12%, rgba(255,111,94,.05), transparent 62%), var(--void);
+}
+a{color:var(--key);}
+button{font-family:inherit;color:inherit;}
+
+/* ---------- shell ---------- */
+.wrap{max-width:720px;margin:0 auto;padding:0 var(--pad);}
+
+.topbar{
+  position:sticky;top:0;z-index:40;
+  background:rgba(4,5,10,.9);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--rule);
+}
+.topbar .wrap{display:flex;align-items:center;gap:8px;height:54px;}
+.mark{display:flex;align-items:baseline;gap:7px;min-width:0;flex:1;}
+.mark .no{
+  font-family:var(--ff-mono);font-size:11px;font-weight:600;letter-spacing:.16em;
+  color:var(--void);background:var(--key);padding:3px 5px;border-radius:3px;flex:none;
+}
+.mark .nm{
+  font-family:var(--ff-display);font-weight:700;font-size:15px;letter-spacing:.01em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.topbar .spacer{display:none;}
+.iconbtn{
+  background:transparent;border:1px solid var(--rule);border-radius:6px;
+  height:32px;padding:0 9px;cursor:pointer;
+  font-family:var(--ff-mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--ash-bright);
+  display:inline-flex;align-items:center;gap:7px;flex:none;
+}
+.iconbtn:hover{border-color:var(--key-deep);color:var(--key);}
+.iconbtn[aria-pressed="true"]{border-color:var(--key);color:var(--key);background:var(--key-glow);}
+.backlink{
+  font-family:var(--ff-mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;
+  text-decoration:none;border:1px solid var(--rule);border-radius:6px;
+  height:32px;display:inline-flex;align-items:center;gap:7px;padding:0 9px;color:var(--ash-bright);
+  white-space:nowrap;flex:none;
+}
+.btxt{display:none;}
+.iconbtn svg,.backlink svg{display:block;}
+.backlink:hover{border-color:var(--key-deep);color:var(--key);}
+
+/* ---------- conditions drawer ---------- */
+.drawer{
+  border-bottom:1px solid var(--rule);
+  background:var(--slate);
+  display:none;
+}
+.drawer.open{display:block;}
+.drawer .wrap{padding-top:16px;padding-bottom:18px;}
+.fieldgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0;}
+.field.wide{grid-column:1 / -1;}
+label.lab,.eyebrow{
+  font-family:var(--ff-mono);font-size:10px;font-weight:500;
+  letter-spacing:.18em;text-transform:uppercase;color:var(--ash);
+}
+input[type="number"],select{
+  width:100%;background:var(--void);border:1px solid var(--rule);border-radius:6px;
+  color:var(--paper);font-family:var(--ff-mono);font-size:15px;padding:9px 10px;
+  appearance:none;
+}
+select{
+  background-image:linear-gradient(45deg,transparent 50%,var(--ash) 50%),linear-gradient(135deg,var(--ash) 50%,transparent 50%);
+  background-position:calc(100% - 17px) 18px,calc(100% - 12px) 18px;
+  background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:32px;
+}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{
+  outline:2px solid var(--key);outline-offset:2px;
+}
+.hint{font-family:var(--ff-mono);font-size:11px;color:var(--ash);line-height:1.45;}
+.rowbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.ghost{
+  background:transparent;border:1px solid var(--rule);border-radius:6px;padding:8px 12px;
+  font-family:var(--ff-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ash-bright);cursor:pointer;
+}
+.ghost:hover{border-color:var(--key-deep);color:var(--key);}
+
+/* ---------- hero ---------- */
+.hero{padding-top:22px;}
+.pick{display:flex;gap:10px;align-items:center;margin-bottom:16px;}
+.pick select{flex:1;font-family:var(--ff-display);font-weight:700;font-size:16px;letter-spacing:.01em;}
+.live{
+  font-family:var(--ff-mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  border:1px solid var(--rule);border-radius:99px;padding:5px 9px;color:var(--ash);white-space:nowrap;
+}
+.live.on{color:var(--good);border-color:currentColor;}
+
+.slab{
+  border:1px solid var(--rule);border-radius:10px;background:var(--slate);
+  padding:18px var(--pad);position:relative;overflow:hidden;
+}
+.slab + .slab{margin-top:14px;}
+.slab .eyebrow{display:block;margin-bottom:10px;}
+
+.countdown{display:flex;gap:0;align-items:flex-end;}
+.cd-unit{flex:1;text-align:center;position:relative;}
+.cd-unit + .cd-unit::before{
+  content:"";position:absolute;left:0;top:14%;bottom:34%;width:1px;background:var(--rule);
+}
+.cd-num{
+  font-family:var(--ff-display);font-weight:800;font-size:clamp(30px,10.5vw,50px);
+  line-height:1;letter-spacing:-.02em;color:var(--key);
+  font-variant-numeric:tabular-nums;display:block;
+}
+.cd-lab{
+  font-family:var(--ff-mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--ash);margin-top:7px;display:block;
+}
+.peakline{
+  margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-soft);
+  font-family:var(--ff-mono);font-size:12px;color:var(--ash-bright);
+}
+.peakline b{color:var(--paper);font-weight:600;}
+
+/* ---------- rate readout ---------- */
+.rate{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;}
+.rate-num{
+  font-family:var(--ff-display);font-weight:800;font-size:clamp(48px,17vw,76px);
+  line-height:.85;letter-spacing:-.035em;color:var(--key);font-variant-numeric:tabular-nums;
+}
+.rate-unit{
+  font-family:var(--ff-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ash);padding-bottom:9px;max-width:190px;line-height:1.55;
+}
+.zhrline{
+  margin-top:12px;font-family:var(--ff-mono);font-size:12px;color:var(--ash-bright);
+}
+
+/* ---------- ledger rows ---------- */
+.ledger{margin-top:16px;border-top:1px solid var(--rule-soft);}
+.lrow{
+  display:flex;align-items:baseline;gap:10px;padding:9px 0;
+  border-bottom:1px solid var(--rule-soft);
+}
+.lrow .k{
+  font-family:var(--ff-mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ash);flex:0 0 40%;
+}
+.lrow .v{
+  font-family:var(--ff-mono);font-size:13px;color:var(--paper);flex:1;text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+.v .sub{color:var(--ash);}
+.v.pos{color:var(--good);} .v.neg{color:var(--bad);} .v.mid{color:var(--warn);}
+
+.note{
+  margin-top:14px;padding:10px 12px;border-left:2px solid var(--key-deep);
+  background:var(--key-glow);border-radius:0 6px 6px 0;
+  font-size:12.5px;line-height:1.55;color:var(--ash-bright);
+}
+.note b{color:var(--paper);font-weight:600;}
+
+/* ---------- sky strip (signature) ---------- */
+.strip{margin-top:6px;}
+.strip svg{width:100%;height:auto;display:block;}
+.legend{
+  display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;
+  font-family:var(--ff-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ash);
+}
+.legend i{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:6px;}
+
+/* ---------- tabs ---------- */
+.tabs{
+  display:flex;gap:2px;margin:22px 0 14px;border:1px solid var(--rule);
+  border-radius:8px;padding:3px;background:var(--slate);
+}
+.tab{
+  flex:1;background:transparent;border:0;border-radius:5px;padding:9px 4px;cursor:pointer;
+  font-family:var(--ff-mono);font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--ash);
+}
+.tab[aria-selected="true"]{background:var(--key);color:var(--void);font-weight:600;}
+.view{display:none;}
+.view.on{display:block;}
+
+/* ---------- session planner ---------- */
+input[type="range"]{
+  -webkit-appearance:none;appearance:none;width:100%;background:transparent;margin:14px 0 4px;
+}
+input[type="range"]::-webkit-slider-runnable-track{
+  height:3px;background:var(--rule);border-radius:2px;
+}
+input[type="range"]::-moz-range-track{height:3px;background:var(--rule);border-radius:2px;}
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;
+  background:var(--key);border:3px solid var(--void);margin-top:-10px;cursor:pointer;
+}
+input[type="range"]::-moz-range-thumb{
+  width:22px;height:22px;border-radius:50%;background:var(--key);border:3px solid var(--void);cursor:pointer;
+}
+.slider-head{display:flex;justify-content:space-between;align-items:baseline;}
+.slider-val{font-family:var(--ff-display);font-weight:700;font-size:20px;color:var(--key);}
+.ticks{
+  display:flex;justify-content:space-between;
+  font-family:var(--ff-mono);font-size:10px;color:var(--ash);
+}
+.odds{margin-top:18px;display:flex;flex-direction:column;gap:11px;}
+.odd .oh{
+  display:flex;justify-content:space-between;align-items:baseline;
+  font-family:var(--ff-mono);font-size:11.5px;color:var(--ash-bright);margin-bottom:5px;
+}
+.odd .oh b{color:var(--paper);font-weight:600;font-variant-numeric:tabular-nums;}
+.bar{height:6px;background:var(--rule-soft);border-radius:3px;overflow:hidden;}
+.bar span{display:block;height:100%;background:var(--key);border-radius:3px;}
+
+/* ---------- nights ---------- */
+.night{
+  display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;
+  padding:10px 8px;border-bottom:1px solid var(--rule-soft);border-radius:6px;
+}
+.night.best{background:var(--key-glow);border-bottom-color:transparent;}
+.night .d{font-family:var(--ff-mono);font-size:11.5px;color:var(--ash-bright);line-height:1.35;}
+.night .d em{display:block;font-style:normal;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ash);}
+.night.best .d em{color:var(--key);}
+.night .g{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.night .g .bar{height:8px;}
+.night .g .meta{font-family:var(--ff-mono);font-size:10px;color:var(--ash);}
+.night .c{
+  font-family:var(--ff-display);font-weight:700;font-size:17px;color:var(--paper);
+  font-variant-numeric:tabular-nums;text-align:right;
+}
+.night.best .c{color:var(--key);}
+
+/* ---------- year list ---------- */
+.yr{
+  padding:12px 0;border-bottom:1px solid var(--rule-soft);
+  display:grid;grid-template-columns:1fr auto;gap:6px 12px;cursor:pointer;
+}
+.yr:hover{background:var(--rule-soft);}
+.yr .nm{font-family:var(--ff-display);font-weight:700;font-size:15px;}
+.yr .pk{font-family:var(--ff-mono);font-size:12px;color:var(--key);text-align:right;font-variant-numeric:tabular-nums;}
+.yr .sub{grid-column:1 / -1;font-family:var(--ff-mono);font-size:11px;color:var(--ash);line-height:1.55;}
+.yr .moon{color:var(--ash-bright);}
+.yr.past{opacity:.58;}
+
+.blurb{font-size:13.5px;line-height:1.6;color:var(--ash-bright);margin:0;}
+
+.foot{
+  margin-top:34px;padding-top:18px;border-top:1px solid var(--rule);
+  font-family:var(--ff-mono);font-size:11px;color:var(--ash);line-height:1.7;
+}
+.foot a{text-decoration:none;}
+.foot a:hover{text-decoration:underline;}
+
+@media (max-width:359px){
+  :root{--pad:12px;}
+  .mark .nm{font-size:12.5px;}
+}
+@media (min-width:600px){
+  :root{--pad:22px;}
+  .fieldgrid{grid-template-columns:1fr 1fr 1fr;}
+  .field.wide{grid-column:auto;}
+  .mark .nm{font-size:16.5px;letter-spacing:.02em;}
+  .topbar .wrap{gap:12px;height:56px;}
+  .btxt{display:inline;}
+  .lrow .k{flex:0 0 50%;}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none !important;animation:none !important;}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="mark">
+      <span class="no">108</span>
+      <span class="nm">Meteor Shower Tracker</span>
+    </div>
+    <span class="spacer"></span>
+    <button class="iconbtn" id="condBtn" aria-expanded="false" aria-controls="drawer" aria-label="Sky conditions" title="Sky conditions">
+      <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false">
+        <path d="M1.8 3.6h5.4M11.4 3.6h2.8M1.8 8h2.8M8.6 8h5.6M1.8 12.4h6.4M12.6 12.4h1.6" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+        <circle cx="9.3" cy="3.6" r="1.7" fill="currentColor"/>
+        <circle cx="6.7" cy="8" r="1.7" fill="currentColor"/>
+        <circle cx="10.5" cy="12.4" r="1.7" fill="currentColor"/>
+      </svg><span class="btxt">Sky</span>
+    </button>
+    <a class="backlink" href="https://augustineiacopelli.github.io/appaday/" aria-label="Open the AppADay portfolio" title="Open the AppADay portfolio">
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false" fill="currentColor">
+        <rect x="1.4" y="1.4" width="5.6" height="5.6" rx="1.2"/>
+        <rect x="9" y="1.4" width="5.6" height="5.6" rx="1.2"/>
+        <rect x="1.4" y="9" width="5.6" height="5.6" rx="1.2"/>
+        <rect x="9" y="9" width="5.6" height="5.6" rx="1.2"/>
+      </svg><span class="btxt">AppADay</span>
+    </a>
+  </div>
+</header>
+
+<section class="drawer" id="drawer">
+  <div class="wrap">
+    <div class="fieldgrid">
+      <div class="field">
+        <label class="lab" for="latIn">Latitude</label>
+        <input type="number" id="latIn" step="0.1" min="-90" max="90" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label class="lab" for="lonIn">Longitude</label>
+        <input type="number" id="lonIn" step="0.1" min="-180" max="180" inputmode="decimal">
+      </div>
+      <div class="field wide">
+        <label class="lab" for="bortleIn">Bortle class</label>
+        <select id="bortleIn">
+          <option value="1">1 - Excellent dark sky</option>
+          <option value="2">2 - Typical truly dark site</option>
+          <option value="3">3 - Rural sky</option>
+          <option value="4">4 - Rural / suburban transition</option>
+          <option value="5">5 - Suburban sky</option>
+          <option value="6">6 - Bright suburban sky</option>
+          <option value="7">7 - Suburban / urban transition</option>
+          <option value="8">8 - City sky</option>
+          <option value="9">9 - Inner city sky</option>
+        </select>
+      </div>
+    </div>
+    <div class="rowbtns">
+      <button class="ghost" id="geoBtn">Use my location</button>
+      <button class="ghost" id="tintBtn" aria-pressed="false">Red tint</button>
+      <button class="ghost" id="resetBtn">Reset to defaults</button>
+    </div>
+    <p class="hint" id="geoMsg" style="margin-top:10px;">Positive latitude is north, positive longitude is east. Everything else on this page is computed from these three numbers.</p>
+  </div>
+</section>
+
+<main class="wrap hero">
+
+  <div class="pick">
+    <label class="lab" for="showerSel" style="position:absolute;left:-9999px;">Shower</label>
+    <select id="showerSel"></select>
+    <span class="live" id="liveTag">Off season</span>
+  </div>
+
+  <div class="slab">
+    <span class="eyebrow" id="cdLabel">Time to peak</span>
+    <div class="countdown" id="countdown">
+      <div class="cd-unit"><span class="cd-num" id="cdD">--</span><span class="cd-lab">Days</span></div>
+      <div class="cd-unit"><span class="cd-num" id="cdH">--</span><span class="cd-lab">Hours</span></div>
+      <div class="cd-unit"><span class="cd-num" id="cdM">--</span><span class="cd-lab">Min</span></div>
+      <div class="cd-unit"><span class="cd-num" id="cdS">--</span><span class="cd-lab">Sec</span></div>
+    </div>
+    <div class="peakline" id="peakLine"></div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-view="tonight" aria-selected="true">Tonight</button>
+    <button class="tab" role="tab" data-view="session" aria-selected="false">Session</button>
+    <button class="tab" role="tab" data-view="nights" aria-selected="false">Nights</button>
+    <button class="tab" role="tab" data-view="year" aria-selected="false">Year</button>
+  </div>
+
+  <!-- TONIGHT -->
+  <section class="view on" id="view-tonight">
+    <div class="slab">
+      <span class="eyebrow">Expected rate right now</span>
+      <div class="rate">
+        <span class="rate-num" id="rateNow">0</span>
+        <span class="rate-unit">meteors per hour<br>one observer, whole sky</span>
+      </div>
+      <div class="zhrline" id="zhrLine"></div>
+      <div class="ledger" id="nowLedger"></div>
+      <div class="note" id="honestNote">
+        <b>Model estimate.</b> This number comes from the standard ZHR correction, scaled for radiant altitude, your Bortle class and moonlight. Real sky outperforms and underperforms it constantly. Treat it as a planning figure, not a promise.
+      </div>
+    </div>
+
+    <div class="slab">
+      <span class="eyebrow" id="stripLabel">Radiant and moon tonight</span>
+      <div class="strip" id="strip"></div>
+      <div class="legend">
+        <span><i style="background:var(--key)"></i>Radiant</span>
+        <span><i style="background:var(--ice)"></i>Moon</span>
+        <span><i style="background:var(--rule);height:8px;width:14px;border-radius:2px;"></i>Astronomical dark</span>
+      </div>
+      <div class="ledger" id="skyLedger"></div>
+    </div>
+
+    <div class="slab">
+      <span class="eyebrow">What you are watching</span>
+      <p class="blurb" id="blurb"></p>
+    </div>
+  </section>
+
+  <!-- SESSION -->
+  <section class="view" id="view-session">
+    <div class="slab">
+      <span class="eyebrow" id="sessionWhen">Session length</span>
+      <div class="slider-head">
+        <span class="hint">How long will you stay out?</span>
+        <span class="slider-val" id="minVal">60 min</span>
+      </div>
+      <input type="range" id="minIn" min="15" max="300" step="15" value="60">
+      <div class="ticks"><span>15m</span><span>1h</span><span>2h</span><span>3h</span><span>4h</span><span>5h</span></div>
+      <div class="ledger" id="sessionLedger"></div>
+      <div class="odds" id="odds"></div>
+      <div class="note" id="sessionNote"></div>
+    </div>
+  </section>
+
+  <!-- NIGHTS -->
+  <section class="view" id="view-nights">
+    <div class="slab">
+      <span class="eyebrow" id="nightsLabel">Eleven nights around peak</span>
+      <p class="hint" style="margin:0 0 12px;">Meteors counted across each night's dark window, with the shower's activity falling off either side of peak and that night's moon folded in. Peak is not always the night to go out.</p>
+      <div id="nightList"></div>
+      <div class="note" id="nightsVerdict"></div>
+    </div>
+  </section>
+
+  <!-- YEAR -->
+  <section class="view" id="view-year">
+    <div class="slab">
+      <span class="eyebrow" id="yearLabel">Annual calendar</span>
+      <p class="hint" style="margin:0 0 6px;">Tap any shower to load it above. Peak dates are the nominal times and shift by a few hours year to year.</p>
+      <div id="yearList"></div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    Rates use the IMO zenithal hourly rate correction with a population index per shower. Moon position and phase are low precision, good to a few arc minutes. Peak times are nominal.<br>
+    App 108 of <a href="https://augustineiacopelli.github.io/appaday/">AppADay</a> by Augustine Iacopelli. Built in a browser, runs in a browser, no account and no network calls.
+  </footer>
+</main>
+
+<script>
+(function(){
+"use strict";
+
+var D2R = Math.PI/180, R2D = 180/Math.PI;
+var DEG = "\u00b0";
+var MS_DAY = 86400000;
+
+/* ============================================================
+   1. SHOWER DATA
+   ra/dec: radiant, degrees, J2000. zhr: published peak rate.
+   r: population index. b: log10 activity falloff per day from peak.
+   vel: geocentric velocity km/s. peak.ut: hours UT on peak date.
+   ============================================================ */
+var SHOWERS = [
+  { id:"qua", name:"Quadrantids", parent:"asteroid 2003 EH1",
+    win:{s:[12,28], e:[1,12]}, winText:"Dec 28 to Jan 12",
+    peak:{m:1,d:3,ut:9.0}, zhr:110, ra:230.1, dec:49.5, r:2.1, b:0.90, vel:41,
+    blurb:"The sharpest peak of the year. Full strength lasts about six hours, so being on the wrong side of the planet at the wrong moment costs you the whole shower. The radiant climbs out of the northern horizon after midnight and is highest just before dawn. Dress for January." },
+
+  { id:"lyr", name:"Lyrids", parent:"comet Thatcher",
+    win:{s:[4,14], e:[4,30]}, winText:"Apr 14 to Apr 30",
+    peak:{m:4,d:22,ut:13.0}, zhr:18, ra:271.4, dec:33.6, r:2.1, b:0.35, vel:49,
+    blurb:"Modest in count but reliable, with a habit of producing bright trails that hang in the sky for a second or two. Records of this shower go back more than 2,600 years. Vega rises in the late evening and the rate builds steadily until dawn." },
+
+  { id:"eta", name:"Eta Aquariids", parent:"comet 1P/Halley",
+    win:{s:[4,19], e:[5,28]}, winText:"Apr 19 to May 28",
+    peak:{m:5,d:6,ut:3.0}, zhr:50, ra:338.0, dec:-1.0, r:2.4, b:0.08, vel:66,
+    blurb:"Debris from Halley's Comet, arriving fast enough to leave persistent trains. Southern hemisphere observers get the good version of this shower. From mid northern latitudes the radiant barely clears the horizon before twilight, so the useful window is short and pre dawn." },
+
+  { id:"cap", name:"Alpha Capricornids", parent:"comet 169P/NEAT",
+    win:{s:[7,3], e:[8,15]}, winText:"Jul 3 to Aug 15",
+    peak:{m:7,d:30,ut:0.0}, zhr:5, ra:307.0, dec:-10.0, r:2.5, b:0.06, vel:23,
+    blurb:"A low count shower worth knowing anyway. The particles come in slowly and burn long, producing a high fraction of fireballs. You will not see many, but the ones you see tend to be the ones you remember. Visible from both hemispheres." },
+
+  { id:"sda", name:"Southern Delta Aquariids", parent:"comet 96P/Machholz",
+    win:{s:[7,12], e:[8,23]}, winText:"Jul 12 to Aug 23",
+    peak:{m:7,d:30,ut:0.0}, zhr:25, ra:340.0, dec:-16.4, r:3.2, b:0.09, vel:41,
+    blurb:"A broad, faint shower that runs for weeks with no sharp maximum. The high population index means most of its meteors are dim, which makes it the shower most punished by light pollution and moonlight. Best from southern latitudes or the southern United States." },
+
+  { id:"per", name:"Perseids", parent:"comet 109P/Swift-Tuttle",
+    win:{s:[7,17], e:[8,24]}, winText:"Jul 17 to Aug 24",
+    peak:{m:8,d:12,ut:14.0}, zhr:100, ra:48.2, dec:58.1, r:2.2, b:0.20, vel:59,
+    blurb:"The one everybody knows, and deservedly so: high rates, bright meteors, and a warm night to watch them in. The radiant is circumpolar from most northern latitudes and climbs all night, so rates roughly double between midnight and dawn." },
+
+  { id:"ori", name:"Orionids", parent:"comet 1P/Halley",
+    win:{s:[10,2], e:[11,7]}, winText:"Oct 2 to Nov 7",
+    peak:{m:10,d:21,ut:0.0}, zhr:20, ra:95.2, dec:15.8, r:2.5, b:0.08, vel:66,
+    blurb:"Halley's second pass at Earth's orbit, six months after the Eta Aquariids. Fast meteors, frequent trains, and a flat plateau of activity rather than a spike, so several nights near maximum are worth roughly the same. Equally good from both hemispheres." },
+
+  { id:"sta", name:"Southern Taurids", parent:"comet 2P/Encke",
+    win:{s:[9,20], e:[11,20]}, winText:"Sep 20 to Nov 20",
+    peak:{m:11,d:5,ut:0.0}, zhr:5, ra:52.0, dec:15.0, r:2.3, b:0.026, vel:27,
+    blurb:"Two months of very low rates punctuated by unusually bright fireballs. The stream is wide and lumpy, and in certain years Earth passes through a swarm of larger fragments that produces a memorable fireball season. Slow meteors, easy to photograph." },
+
+  { id:"nta", name:"Northern Taurids", parent:"comet 2P/Encke",
+    win:{s:[10,20], e:[12,10]}, winText:"Oct 20 to Dec 10",
+    peak:{m:11,d:12,ut:0.0}, zhr:5, ra:58.0, dec:22.0, r:2.3, b:0.026, vel:29,
+    blurb:"The northern branch of the same Encke debris, peaking a week after its southern twin and overlapping with it for most of November. When the two branches are both active the combined fireball rate is worth the cold." },
+
+  { id:"leo", name:"Leonids", parent:"comet 55P/Tempel-Tuttle",
+    win:{s:[11,6], e:[11,30]}, winText:"Nov 6 to Nov 30",
+    peak:{m:11,d:17,ut:10.0}, zhr:15, ra:152.0, dec:21.6, r:2.5, b:0.40, vel:71,
+    blurb:"The fastest meteors that hit Earth, at roughly 71 kilometres per second. In ordinary years the rate is modest. Roughly every 33 years, when the parent comet returns, the Leonids have produced storms of thousands per hour. This is not one of those years, but the shower has form." },
+
+  { id:"gem", name:"Geminids", parent:"asteroid 3200 Phaethon",
+    win:{s:[12,4], e:[12,20]}, winText:"Dec 4 to Dec 20",
+    peak:{m:12,d:14,ut:1.0}, zhr:150, ra:112.3, dec:32.5, r:2.6, b:0.25, vel:34,
+    blurb:"The strongest annual shower, and the only major one sourced from an asteroid rather than a comet. Dense, bright, often coloured, and unusually generous in the evening because the radiant is already up by 21:00. Rates hold up for several hours around maximum." },
+
+  { id:"urs", name:"Ursids", parent:"comet 8P/Tuttle",
+    win:{s:[12,17], e:[12,26]}, winText:"Dec 17 to Dec 26",
+    peak:{m:12,d:22,ut:10.0}, zhr:10, ra:217.1, dec:75.3, r:3.0, b:0.90, vel:33,
+    blurb:"The overlooked one, running straight through the solstice and sitting in the shadow of the Geminids a week earlier. The radiant near the bowl of the Little Dipper never sets from northern latitudes, so it is observable all night. Occasional short outbursts have been recorded." }
+];
+
+/* ============================================================
+   2. TIME AND SPHERICAL ASTRONOMY
+   ============================================================ */
+function jdOf(date){ return date.getTime()/MS_DAY + 2440587.5; }
+function norm360(x){ x = x % 360; return x < 0 ? x + 360 : x; }
+
+function gmst(jd){
+  var T = (jd - 2451545.0)/36525.0;
+  var g = 280.46061837 + 360.98564736629*(jd - 2451545.0)
+        + 0.000387933*T*T - (T*T*T)/38710000.0;
+  return norm360(g);
+}
+function lstOf(jd, lonDeg){ return norm360(gmst(jd) + lonDeg); }
+
+function altitudeOf(raDeg, decDeg, latDeg, lstDeg){
+  var H = (lstDeg - raDeg)*D2R, dec = decDeg*D2R, lat = latDeg*D2R;
+  var s = Math.sin(dec)*Math.sin(lat) + Math.cos(dec)*Math.cos(lat)*Math.cos(H);
+  if(s > 1){ s = 1; } if(s < -1){ s = -1; }
+  return Math.asin(s)*R2D;
+}
+function azimuthOf(raDeg, decDeg, latDeg, lstDeg){
+  var H = (lstDeg - raDeg)*D2R, dec = decDeg*D2R, lat = latDeg*D2R;
+  var a = Math.atan2(Math.sin(H), Math.cos(H)*Math.sin(lat) - Math.tan(dec)*Math.cos(lat));
+  return norm360(a*R2D + 180);
+}
+var COMPASS = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+function compass(az){ return COMPASS[Math.round(az/22.5) % 16]; }
+
+/* Sun, low precision elliptical elements (Schlyter) */
+function sunPos(d){
+  var w = 282.9404 + 4.70935e-5*d;
+  var e = 0.016709 - 1.151e-9*d;
+  var M = norm360(356.0470 + 0.9856002585*d);
+  var Mr = M*D2R;
+  var E = M + (e*R2D)*Math.sin(Mr)*(1 + e*Math.cos(Mr));
+  var Er = E*D2R;
+  var xv = Math.cos(Er) - e;
+  var yv = Math.sqrt(1 - e*e)*Math.sin(Er);
+  var v = Math.atan2(yv, xv)*R2D;
+  return { lon: norm360(v + w), M: M, w: w };
+}
+
+/* Moon, low precision with the main perturbation terms */
+function moonPos(d){
+  var N = norm360(125.1228 - 0.0529538083*d);
+  var inc = 5.1454;
+  var w = norm360(318.0634 + 0.1643573223*d);
+  var a = 60.2666, e = 0.054900;
+  var M = norm360(115.3654 + 13.0649929509*d);
+
+  var E = M + (e*R2D)*Math.sin(M*D2R)*(1 + e*Math.cos(M*D2R));
+  for(var k = 0; k < 4; k++){
+    var Er0 = E*D2R;
+    E = E - (E - (e*R2D)*Math.sin(Er0) - M) / (1 - e*Math.cos(Er0));
+  }
+  var Er = E*D2R;
+  var xv = a*(Math.cos(Er) - e);
+  var yv = a*Math.sqrt(1 - e*e)*Math.sin(Er);
+  var v = Math.atan2(yv, xv)*R2D;
+  var r = Math.sqrt(xv*xv + yv*yv);
+
+  var u = (v + w)*D2R, Nr = N*D2R, ir = inc*D2R;
+  var xe = r*(Math.cos(Nr)*Math.cos(u) - Math.sin(Nr)*Math.sin(u)*Math.cos(ir));
+  var ye = r*(Math.sin(Nr)*Math.cos(u) + Math.cos(Nr)*Math.sin(u)*Math.cos(ir));
+  var ze = r*(Math.sin(u)*Math.sin(ir));
+
+  var lon = norm360(Math.atan2(ye, xe)*R2D);
+  var lat = Math.atan2(ze, Math.sqrt(xe*xe + ye*ye))*R2D;
+
+  var sun = sunPos(d);
+  var Ls = norm360(sun.M + sun.w);
+  var Lm = norm360(M + w + N);
+  var Ms = sun.M;
+  var Dd = norm360(Lm - Ls);
+  var F = norm360(Lm - N);
+  function S(x){ return Math.sin(x*D2R); }
+  function C(x){ return Math.cos(x*D2R); }
+
+  lon += -1.274*S(M - 2*Dd) + 0.658*S(2*Dd) - 0.186*S(Ms)
+       - 0.059*S(2*M - 2*Dd) - 0.057*S(M - 2*Dd + Ms)
+       + 0.053*S(M + 2*Dd) + 0.046*S(2*Dd - Ms) + 0.041*S(M - Ms)
+       - 0.035*S(Dd) - 0.031*S(M + Ms) - 0.015*S(2*F - 2*Dd) + 0.011*S(M - 4*Dd);
+  lat += -0.173*S(F - 2*Dd) - 0.055*S(M - F - 2*Dd) - 0.046*S(M + F - 2*Dd)
+       + 0.033*S(F + 2*Dd) + 0.017*S(2*M + F);
+  r += -0.58*C(M - 2*Dd) - 0.46*C(2*Dd);
+
+  return { lon: norm360(lon), lat: lat, r: r, sunLon: sun.lon };
+}
+
+/* Schlyter's elements are referred to 1999 Dec 31.0 UT, not J2000.0 noon. */
+function schlyterDay(jd){ return jd - 2451543.5; }
+
+function eclToEq(lon, lat, d){
+  var ecl = (23.4393 - 3.563e-7*d)*D2R;
+  var lo = lon*D2R, la = lat*D2R;
+  var x = Math.cos(la)*Math.cos(lo);
+  var y = Math.cos(la)*Math.sin(lo);
+  var z = Math.sin(la);
+  var ye = y*Math.cos(ecl) - z*Math.sin(ecl);
+  var ze = y*Math.sin(ecl) + z*Math.cos(ecl);
+  return { ra: norm360(Math.atan2(ye, x)*R2D), dec: Math.atan2(ze, Math.sqrt(x*x + ye*ye))*R2D };
+}
+
+var PHASES = ["New moon","Waxing crescent","First quarter","Waxing gibbous",
+              "Full moon","Waning gibbous","Last quarter","Waning crescent"];
+function phaseName(angle){
+  if(angle < 11.25 || angle >= 348.75){ return PHASES[0]; }
+  if(angle < 78.75){ return PHASES[1]; }
+  if(angle < 101.25){ return PHASES[2]; }
+  if(angle < 168.75){ return PHASES[3]; }
+  if(angle < 191.25){ return PHASES[4]; }
+  if(angle < 258.75){ return PHASES[5]; }
+  if(angle < 281.25){ return PHASES[6]; }
+  return PHASES[7];
+}
+
+function moonInfo(date, lat, lon){
+  var jd = jdOf(date), d = schlyterDay(jd);
+  var m = moonPos(d);
+  var eq = eclToEq(m.lon, m.lat, d);
+  var L = lstOf(jd, lon);
+  var altGeo = altitudeOf(eq.ra, eq.dec, lat, L);
+  var par = Math.asin(1/m.r)*R2D;
+  var alt = altGeo - par*Math.cos(altGeo*D2R);
+  var elong = Math.acos(Math.cos((m.sunLon - m.lon)*D2R)*Math.cos(m.lat*D2R))*R2D;
+  var illum = (1 - Math.cos(elong*D2R))/2;
+  var ang = norm360(m.lon - m.sunLon);
+  return { alt: alt, az: azimuthOf(eq.ra, eq.dec, lat, L), illum: illum,
+           phase: phaseName(ang), age: ang/360*29.530588853 };
+}
+
+function sunAltOf(date, lat, lon){
+  var jd = jdOf(date), d = schlyterDay(jd);
+  var s = sunPos(d);
+  var eq = eclToEq(s.lon, 0, d);
+  return altitudeOf(eq.ra, eq.dec, lat, lstOf(jd, lon));
+}
+
+/* ============================================================
+   3. CORRECTION ENGINE
+   HR = ZHR * sin(radiant altitude) / r^(6.5 - limiting magnitude)
+   ============================================================ */
+var BORTLE_LM = {1:7.8, 2:7.3, 3:6.8, 4:6.3, 5:5.8, 6:5.3, 7:4.8, 8:4.3, 9:4.0};
+
+/* Twilight eats faint meteors long before the sun is up. Zero rate once the
+   sky is brighter than civil twilight, graded loss between there and full dark. */
+function twilightPenalty(sunAltitude){
+  if(sunAltitude <= -18){ return 0; }
+  if(sunAltitude >= -6){ return 99; }
+  return (18 + sunAltitude)/12 * 4.0;
+}
+function skyState(sunAltitude){
+  if(sunAltitude >= -0.833){ return "Daylight"; }
+  if(sunAltitude >= -6){ return "Civil twilight"; }
+  if(sunAltitude >= -12){ return "Nautical twilight"; }
+  if(sunAltitude >= -18){ return "Astronomical twilight"; }
+  return "Full dark";
+}
+
+function moonPenalty(illum, moonAlt){
+  if(moonAlt <= 0 || illum <= 0.02){ return 0; }
+  return 3.2 * Math.pow(illum, 1.35) * Math.pow(Math.sin(moonAlt*D2R), 0.5);
+}
+
+function peakDate(sh, year){
+  return new Date(Date.UTC(year, sh.peak.m - 1, sh.peak.d,
+    Math.floor(sh.peak.ut), Math.round((sh.peak.ut % 1)*60), 0));
+}
+function nearestPeak(sh, date){
+  var y = date.getUTCFullYear();
+  var best = null, bestGap = Infinity;
+  for(var i = -1; i <= 1; i++){
+    var p = peakDate(sh, y + i);
+    var gap = Math.abs(p.getTime() - date.getTime());
+    if(gap < bestGap){ bestGap = gap; best = p; }
+  }
+  return best;
+}
+function nextPeak(sh, from){
+  var y = from.getUTCFullYear();
+  var p = peakDate(sh, y);
+  if(p.getTime() <= from.getTime()){ p = peakDate(sh, y + 1); }
+  return p;
+}
+
+/* Full evaluation at one instant */
+function evaluate(sh, date, st, useProfile){
+  var jd = jdOf(date);
+  var L = lstOf(jd, st.lon);
+  var rAlt = altitudeOf(sh.ra, sh.dec, st.lat, L);
+  var rAz = azimuthOf(sh.ra, sh.dec, st.lat, L);
+  var mi = moonInfo(date, st.lat, st.lon);
+  var sAlt = sunAltOf(date, st.lat, st.lon);
+  var baseLM = BORTLE_LM[st.bortle];
+  var pen = moonPenalty(mi.illum, mi.alt);
+  var twi = twilightPenalty(sAlt);
+  var lm = Math.max(1.5, baseLM - pen - twi);
+
+  var zhr = sh.zhr;
+  if(useProfile){
+    var days = Math.abs(date.getTime() - nearestPeak(sh, date).getTime())/MS_DAY;
+    zhr = sh.zhr * Math.pow(10, -sh.b*days);
+  }
+  var rate = 0;
+  if(rAlt > 0 && sAlt < -6){
+    rate = zhr * Math.sin(rAlt*D2R) / Math.pow(sh.r, 6.5 - lm);
+  }
+  return { rate: rate, zhr: zhr, radAlt: rAlt, radAz: rAz, moon: mi,
+           lm: lm, baseLM: baseLM, penalty: pen, twilight: twi,
+           sunAlt: sAlt, sky: skyState(sAlt) };
+}
+
+/* ============================================================
+   4. NIGHT WINDOWS
+   ============================================================ */
+function localMidnightAfter(date){
+  var d = new Date(date.getTime());
+  d.setHours(0,0,0,0);
+  d.setDate(d.getDate() + 1);
+  return d;
+}
+/* Window runs from 16:00 local on the given calendar day to 09:00 next day. */
+function nightSpan(anchorDay){
+  var s = new Date(anchorDay.getTime()); s.setHours(16,0,0,0);
+  var e = new Date(s.getTime()); e.setDate(e.getDate() + 1); e.setHours(9,0,0,0);
+  return { start: s, end: e };
+}
+/* Contiguous stretch where the sun is below the given altitude. */
+function darkWindow(anchorDay, st, threshold, stepMin){
+  var span = nightSpan(anchorDay);
+  var step = (stepMin || 5)*60000;
+  var start = null, end = null;
+  for(var t = span.start.getTime(); t <= span.end.getTime(); t += step){
+    var d = new Date(t);
+    if(sunAltOf(d, st.lat, st.lon) < threshold){
+      if(start === null){ start = t; }
+      end = t;
+    }
+  }
+  if(start === null){ return null; }
+  return { start: new Date(start), end: new Date(end), threshold: threshold };
+}
+function bestDarkWindow(anchorDay, st, stepMin){
+  return darkWindow(anchorDay, st, -18, stepMin) ||
+         darkWindow(anchorDay, st, -12, stepMin) ||
+         darkWindow(anchorDay, st, -6, stepMin);
+}
+/* The night a moment belongs to: before 09:00 local, you are still in last night. */
+function nightAnchorOf(date){
+  var d = new Date(date.getTime());
+  if(d.getHours() < 9){ d.setDate(d.getDate() - 1); }
+  d.setHours(12,0,0,0);
+  return d;
+}
+function tonightAnchor(now){ return nightAnchorOf(now); }
+
+/* Integrate expected meteors across a window, term by term. */
+function integrate(sh, st, from, to, stepMin, useProfile){
+  var lambda = 0, peakRate = 0, peakAt = null;
+  var stepMs = stepMin*60000;
+  for(var t = from.getTime(); t < to.getTime(); t += stepMs){
+    var ev = evaluate(sh, new Date(t + stepMs/2), st, useProfile);
+    lambda += ev.rate*(stepMin/60);
+    if(ev.rate > peakRate){ peakRate = ev.rate; peakAt = new Date(t + stepMs/2); }
+  }
+  return { lambda: lambda, peakRate: peakRate, peakAt: peakAt };
+}
+
+/* Poisson tail: P(X >= k) */
+function atLeast(lambda, k){
+  if(lambda <= 0){ return 0; }
+  var term = Math.exp(-lambda), cum = term;
+  for(var i = 1; i < k; i++){
+    term = term*lambda/i;
+    cum += term;
+  }
+  var p = 1 - cum;
+  return p < 0 ? 0 : (p > 1 ? 1 : p);
+}
+
+/* ============================================================
+   5. STATE
+   ============================================================ */
+var KEY = "appaday108-settings";
+var DEFAULTS = { lat: 37.7, lon: -97.3, bortle: 5, showerId: null, minutes: 60, tint: "amber", view: "tonight" };
+var st = { lat: DEFAULTS.lat, lon: DEFAULTS.lon, bortle: DEFAULTS.bortle,
+           showerId: null, minutes: 60, tint: "amber", view: "tonight" };
+
+function load(){
+  try{
+    var raw = window.localStorage.getItem(KEY);
+    if(raw){
+      var o = JSON.parse(raw);
+      if(typeof o.lat === "number"){ st.lat = o.lat; }
+      if(typeof o.lon === "number"){ st.lon = o.lon; }
+      if(typeof o.bortle === "number"){ st.bortle = o.bortle; }
+      if(typeof o.minutes === "number"){ st.minutes = o.minutes; }
+      if(o.tint === "red" || o.tint === "amber"){ st.tint = o.tint; }
+    }
+  }catch(err){ /* private mode or file origin, run on defaults */ }
+}
+function save(){
+  try{
+    window.localStorage.setItem(KEY, JSON.stringify({
+      lat: st.lat, lon: st.lon, bortle: st.bortle, minutes: st.minutes, tint: st.tint
+    }));
+  }catch(err){ /* nothing to do, settings just will not persist */ }
+}
+
+function showerById(id){
+  for(var i = 0; i < SHOWERS.length; i++){ if(SHOWERS[i].id === id){ return SHOWERS[i]; } }
+  return SHOWERS[0];
+}
+function nextShower(now){
+  var best = null, bestT = Infinity;
+  for(var i = 0; i < SHOWERS.length; i++){
+    var t = nextPeak(SHOWERS[i], now).getTime();
+    if(t < bestT){ bestT = t; best = SHOWERS[i]; }
+  }
+  return best;
+}
+/* Open on whatever is worth walking outside for: the strongest shower running
+   tonight, or, in a dead week, whatever peaks next. */
+function openingShower(now){
+  var anchor = tonightAnchor(now);
+  var dw = bestDarkWindow(anchor, st, 15);
+  var best = null, bestLam = 0;
+  for(var i = 0; i < SHOWERS.length; i++){
+    var sh = SHOWERS[i];
+    if(!isActive(sh, now) && !isActive(sh, anchor)){ continue; }
+    var lam = dw ? integrate(sh, st, dw.start, dw.end, 30, true).lambda : sh.zhr;
+    if(lam > bestLam){ bestLam = lam; best = sh; }
+  }
+  return (best && bestLam >= 0.5) ? best : nextShower(now);
+}
+function isActive(sh, date){
+  var m = date.getMonth() + 1, d = date.getDate();
+  var v = m*100 + d;
+  var s = sh.win.s[0]*100 + sh.win.s[1];
+  var e = sh.win.e[0]*100 + sh.win.e[1];
+  if(s <= e){ return v >= s && v <= e; }
+  return v >= s || v <= e;
+}
+
+/* ============================================================
+   6. FORMATTING
+   ============================================================ */
+function pad2(n){ return (n < 10 ? "0" : "") + n; }
+function fmtRate(x){
+  if(x >= 10){ return String(Math.round(x)); }
+  if(x >= 1){ return x.toFixed(1); }
+  if(x >= 0.1){ return x.toFixed(2); }
+  return x <= 0 ? "0" : "<0.1";
+}
+function fmtTime(d){
+  return d.toLocaleTimeString([], { hour:"numeric", minute:"2-digit" });
+}
+function fmtDayShort(d){
+  return d.toLocaleDateString([], { month:"short", day:"numeric" });
+}
+function fmtFull(d){
+  return d.toLocaleString([], { weekday:"short", month:"short", day:"numeric",
+    hour:"numeric", minute:"2-digit" });
+}
+function esc(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function row(k, v, cls){
+  return '<div class="lrow"><span class="k">' + k + '</span><span class="v' +
+         (cls ? " " + cls : "") + '">' + v + '</span></div>';
+}
+
+/* ============================================================
+   7. DOM
+   ============================================================ */
+var el = {};
+["tintBtn","condBtn","drawer","latIn","lonIn","bortleIn","geoBtn","resetBtn","geoMsg",
+ "showerSel","liveTag","cdLabel","cdD","cdH","cdM","cdS","peakLine","rateNow","zhrLine",
+ "nowLedger","honestNote","strip","stripLabel","skyLedger","blurb","minIn","minVal","sessionLedger",
+ "odds","sessionNote","sessionWhen","nightList","nightsVerdict","nightsLabel","yearList",
+ "yearLabel"].forEach(function(id){ el[id] = document.getElementById(id); });
+
+/* ---------- countdown ---------- */
+var cdTarget = null;
+function refreshCountdown(){
+  if(!cdTarget){ return; }
+  var diff = cdTarget.getTime() - Date.now();
+  var label = "Time to peak";
+  if(diff < 0){ diff = -diff; label = "Time since peak"; }
+  el.cdLabel.textContent = label;
+  var s = Math.floor(diff/1000);
+  el.cdD.textContent = Math.floor(s/86400);
+  el.cdH.textContent = pad2(Math.floor(s/3600) % 24);
+  el.cdM.textContent = pad2(Math.floor(s/60) % 60);
+  el.cdS.textContent = pad2(s % 60);
+}
+
+/* ---------- sky strip ---------- */
+function buildStrip(sh, anchor){
+  var span = nightSpan(anchor);
+  var t0 = span.start.getTime(), t1 = span.end.getTime();
+  var W = 340, H = 152, L = 30, R = 334, T = 12, B = 118;
+  function xOf(t){ return L + (t - t0)/(t1 - t0)*(R - L); }
+  function yOf(a){
+    var v = a; if(v > 90){ v = 90; } if(v < -25){ v = -25; }
+    return B - ((v + 25)/115)*(B - T);
+  }
+
+  var stepMs = 12*60000;
+  var radPts = [], moonPts = [], darkSegs = [], curStart = null;
+  for(var t = t0; t <= t1; t += stepMs){
+    var d = new Date(t);
+    var jd = jdOf(d), Lst = lstOf(jd, st.lon);
+    radPts.push(xOf(t).toFixed(1) + "," + yOf(altitudeOf(sh.ra, sh.dec, st.lat, Lst)).toFixed(1));
+    moonPts.push(xOf(t).toFixed(1) + "," + yOf(moonInfo(d, st.lat, st.lon).alt).toFixed(1));
+    var dark = sunAltOf(d, st.lat, st.lon) < -18;
+    if(dark && curStart === null){ curStart = t; }
+    if(!dark && curStart !== null){ darkSegs.push([curStart, t]); curStart = null; }
+  }
+  if(curStart !== null){ darkSegs.push([curStart, t1]); }
+
+  var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Altitude of the radiant and the moon through the night, with the astronomically dark hours shaded.">';
+  svg += '<rect x="' + L + '" y="' + T + '" width="' + (R - L) + '" height="' + (B - T) + '" fill="none" stroke="var(--rule-soft)"/>';
+  for(var i = 0; i < darkSegs.length; i++){
+    var x1 = xOf(darkSegs[i][0]), x2 = xOf(darkSegs[i][1]);
+    svg += '<rect x="' + x1.toFixed(1) + '" y="' + T + '" width="' + Math.max(0.5, x2 - x1).toFixed(1) +
+           '" height="' + (B - T) + '" fill="var(--rule)" opacity="0.55"/>';
+  }
+  [0, 30, 60, 90].forEach(function(a){
+    var y = yOf(a);
+    svg += '<line x1="' + L + '" y1="' + y.toFixed(1) + '" x2="' + R + '" y2="' + y.toFixed(1) +
+           '" stroke="' + (a === 0 ? "var(--ash)" : "var(--rule-soft)") + '" stroke-width="' + (a === 0 ? 1 : 0.5) + '"/>';
+    svg += '<text x="' + (L - 5) + '" y="' + (y + 3.5).toFixed(1) +
+           '" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="8" fill="var(--ash)">' + a + '</text>';
+  });
+  var hourStart = new Date(t0); hourStart.setMinutes(0,0,0);
+  for(var ht = hourStart.getTime(); ht <= t1; ht += 3600000){
+    var hd = new Date(ht);
+    if(hd.getHours() % 3 !== 0 || ht < t0){ continue; }
+    var hx = xOf(ht);
+    svg += '<line x1="' + hx.toFixed(1) + '" y1="' + B + '" x2="' + hx.toFixed(1) + '" y2="' + (B + 4) + '" stroke="var(--ash)" stroke-width="0.5"/>';
+    svg += '<text x="' + hx.toFixed(1) + '" y="' + (B + 15) + '" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="var(--ash)">' +
+           pad2(hd.getHours()) + '</text>';
+  }
+  svg += '<polyline points="' + moonPts.join(" ") + '" fill="none" stroke="var(--ice)" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.85"/>';
+  svg += '<polyline points="' + radPts.join(" ") + '" fill="none" stroke="var(--key)" stroke-width="2"/>';
+
+  var nowT = Date.now();
+  if(nowT > t0 && nowT < t1){
+    var nx = xOf(nowT);
+    svg += '<line x1="' + nx.toFixed(1) + '" y1="' + T + '" x2="' + nx.toFixed(1) + '" y2="' + B + '" stroke="var(--paper)" stroke-width="1" opacity="0.55"/>';
+    svg += '<text x="' + nx.toFixed(1) + '" y="' + (T - 3) + '" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" fill="var(--paper)">NOW</text>';
+  }
+  svg += '<text x="' + L + '" y="' + (H - 3) + '" font-family="IBM Plex Mono, monospace" font-size="8" fill="var(--ash)">Altitude in degrees, local clock hours</text>';
+  svg += '</svg>';
+  el.strip.innerHTML = svg;
+}
+
+/* ============================================================
+   8. RENDER
+   ============================================================ */
+var currentShower = null;
+
+function renderPicker(){
+  var now = new Date();
+  var html = "";
+  for(var i = 0; i < SHOWERS.length; i++){
+    var sh = SHOWERS[i];
+    html += '<option value="' + sh.id + '"' + (sh.id === st.showerId ? " selected" : "") + '>' +
+            esc(sh.name) + '</option>';
+  }
+  el.showerSel.innerHTML = html;
+  var active = isActive(currentShower, now);
+  el.liveTag.textContent = active ? "Active now" : "Off season";
+  el.liveTag.className = active ? "live on" : "live";
+}
+
+function renderCountdown(){
+  var now = new Date();
+  var near = nearestPeak(currentShower, now);
+  cdTarget = isActive(currentShower, now) ? near : nextPeak(currentShower, now);
+  refreshCountdown();
+  el.peakLine.innerHTML = "Peak <b>" + esc(fmtFull(cdTarget)) + "</b> your time. Active " +
+    esc(currentShower.winText) + ". Debris from " + esc(currentShower.parent) + ".";
+}
+
+function renderTonight(){
+  var now = new Date();
+  var ev = evaluate(currentShower, now, st, true);
+  el.rateNow.textContent = fmtRate(ev.rate);
+
+  var pctOfZhr = currentShower.zhr > 0 ? Math.round(ev.rate/currentShower.zhr*100) : 0;
+  el.zhrLine.innerHTML = "Published peak ZHR is <b style=\"color:var(--paper)\">" + currentShower.zhr +
+    "</b>. You are at roughly " + pctOfZhr + " percent of it right now.";
+
+  var lm = ev.lm, cls = lm >= 6 ? "pos" : (lm >= 5 ? "mid" : "neg");
+  var altCls = ev.radAlt <= 0 ? "neg" : (ev.radAlt > 40 ? "pos" : "mid");
+  var h = "";
+  h += row("Radiant altitude",
+    (ev.radAlt <= 0 ? "Below horizon" : ev.radAlt.toFixed(0) + DEG + ' <span class="sub">' +
+      compass(ev.radAz) + "</span>"), altCls);
+  h += row("Shower strength now", Math.round(ev.zhr) + ' <span class="sub">ZHR equivalent</span>');
+  h += row("Sky at your site", ev.baseLM.toFixed(1) + ' <span class="sub">mag, Bortle ' + st.bortle + "</span>");
+  h += row("Moon cost", ev.penalty > 0.05 ? "-" + ev.penalty.toFixed(1) + ' <span class="sub">mag</span>' : "None right now",
+    ev.penalty > 1.2 ? "neg" : (ev.penalty > 0.3 ? "mid" : "pos"));
+  h += row("Sky brightness", esc(ev.sky) + ' <span class="sub">sun ' + ev.sunAlt.toFixed(0) + DEG + "</span>",
+    ev.sunAlt < -18 ? "pos" : (ev.sunAlt < -6 ? "mid" : "neg"));
+  h += row("Limiting magnitude", ev.twilight >= 99 ? "Sky too bright" : lm.toFixed(1),
+    ev.twilight >= 99 ? "neg" : cls);
+  el.nowLedger.innerHTML = h;
+
+  var anchor = tonightAnchor(now);
+  buildStrip(currentShower, anchor);
+  el.stripLabel.textContent = "Radiant and moon, night of " + fmtDayShort(anchor);
+
+  var dw = bestDarkWindow(anchor, st);
+  var mi = ev.moon;
+  var s = "";
+  if(dw){
+    var lab = dw.threshold === -18 ? "Astronomical dark" : (dw.threshold === -12 ? "Nautical dark" : "Civil dark");
+    s += row(lab, fmtTime(dw.start) + ' <span class="sub">to</span> ' + fmtTime(dw.end));
+    var best = integrate(currentShower, st, dw.start, dw.end, 15, true);
+    s += row("Best hour tonight", best.peakAt ? fmtTime(best.peakAt) + ' <span class="sub">at ' +
+      fmtRate(best.peakRate) + "/hr</span>" : "Radiant never rises", best.peakRate > 0 ? "" : "neg");
+    s += row("Whole dark window", best.lambda >= 1 ? Math.round(best.lambda) + ' <span class="sub">meteors expected</span>' :
+      best.lambda.toFixed(1) + ' <span class="sub">meteors expected</span>');
+  }else{
+    s += row("Darkness", "No real darkness at this latitude tonight", "neg");
+  }
+  s += row("Moon", esc(mi.phase) + ' <span class="sub">' + Math.round(mi.illum*100) + " percent lit</span>");
+  s += row("Moon altitude", mi.alt <= 0 ? "Below horizon" : mi.alt.toFixed(0) + DEG + ' <span class="sub">' +
+    compass(mi.az) + "</span>", mi.alt <= 0 ? "pos" : (mi.illum > 0.5 ? "neg" : "mid"));
+  el.skyLedger.innerHTML = s;
+
+  var MODEL = "<b>Model estimate.</b> This number comes from the standard ZHR correction, scaled for " +
+    "radiant altitude, your Bortle class and moonlight. Real sky outperforms and underperforms it " +
+    "constantly. Treat it as a planning figure, not a promise.";
+  var lead = "";
+  if(!isActive(currentShower, now) && !isActive(currentShower, anchor)){
+    lead = "<b>Off season.</b> The " + esc(currentShower.name) + " are not running tonight, so zero is the " +
+           "honest answer rather than a bad one. The countdown above is your date. " ;
+  }else if(ev.twilight >= 99){
+    lead = "<b>Sky is too bright.</b> The sun is only " + Math.abs(Math.round(ev.sunAlt)) + DEG +
+           " below the horizon, so nothing faint gets through yet. Check the best hour below. ";
+  }else if(ev.radAlt <= 0){
+    lead = "<b>Radiant is down.</b> " + esc(currentShower.name) + " meteors can only come from a point " +
+           "that is above your horizon, and it is not yet. Check the best hour below. ";
+  }
+  el.honestNote.innerHTML = lead + MODEL;
+
+  el.blurb.textContent = currentShower.blurb;
+}
+
+function renderSession(){
+  var now = new Date();
+  var anchor = tonightAnchor(now);
+  var dw = bestDarkWindow(anchor, st);
+  var start = now;
+  var startedLater = false;
+  if(dw){
+    if(now.getTime() < dw.start.getTime()){ start = dw.start; startedLater = true; }
+    else if(now.getTime() > dw.end.getTime()){
+      var nextAnchor = new Date(anchor.getTime()); nextAnchor.setDate(nextAnchor.getDate() + 1);
+      var dw2 = bestDarkWindow(nextAnchor, st);
+      if(dw2){ start = dw2.start; startedLater = true; dw = dw2; }
+    }
+  }
+  var end = new Date(start.getTime() + st.minutes*60000);
+
+  el.minVal.textContent = st.minutes >= 60
+    ? (Math.floor(st.minutes/60) + "h" + (st.minutes % 60 ? " " + (st.minutes % 60) + "m" : ""))
+    : st.minutes + " min";
+  el.sessionWhen.textContent = "Session from " + fmtTime(start) + " to " + fmtTime(end);
+
+  var res = integrate(currentShower, st, start, end, 5, true);
+  var lambda = res.lambda;
+
+  var L = "";
+  L += row("Expected meteors", lambda >= 1 ? lambda.toFixed(1) : lambda.toFixed(2));
+  L += row("Average rate", fmtRate(lambda/(st.minutes/60)) + ' <span class="sub">per hour</span>');
+  L += row("Best moment", res.peakAt ? fmtTime(res.peakAt) : "Radiant stays down", res.peakRate > 0 ? "" : "neg");
+  L += row("Typical gap",
+    lambda >= 1 ? Math.round(st.minutes/lambda) + ' <span class="sub">min between</span>'
+                : (lambda > 0 ? "Longer than the session" : "No meteors expected"),
+    lambda >= 1 ? "" : (lambda > 0 ? "mid" : "neg"));
+  el.sessionLedger.innerHTML = L;
+
+  var targets = [1, 5, 10, 25];
+  var o = "";
+  for(var i = 0; i < targets.length; i++){
+    var k = targets[i];
+    var p = atLeast(lambda, k)*100;
+    o += '<div class="odd"><div class="oh"><span>See at least ' + k + (k === 1 ? " meteor" : " meteors") +
+         '</span><b>' + (p >= 99.5 ? ">99" : (p < 1 && p > 0 ? "<1" : Math.round(p))) + '%</b></div>' +
+         '<div class="bar"><span style="width:' + Math.max(0, Math.min(100, p)).toFixed(1) + '%"></span></div></div>';
+  }
+  el.odds.innerHTML = o;
+
+  var note = "<b>Poisson model.</b> Meteors arrive at random, so the count is a distribution, not a number. " +
+    "The odds above come from the expected count above, summed minute by minute as the radiant climbs. ";
+  note += startedLater ? "Your session is timed from the start of tonight's dark window rather than from now."
+                       : "Your session is timed from right now.";
+  el.sessionNote.innerHTML = note;
+}
+
+function renderNights(){
+  var now = new Date();
+  var pk = nearestPeak(currentShower, now);
+  if(pk.getTime() < now.getTime() - 3*MS_DAY){ pk = nextPeak(currentShower, now); }
+  el.nightsLabel.textContent = "Eleven nights around the " + fmtDayShort(pk) + " peak";
+
+  var base = nightAnchorOf(pk);
+  var rows = [], maxL = 0;
+  for(var i = -5; i <= 5; i++){
+    var anchor = new Date(base.getTime() + i*MS_DAY);
+    anchor.setHours(12,0,0,0);
+    var dw = bestDarkWindow(anchor, st, 10);
+    var lam = 0, bestAt = null, bestRate = 0, mi;
+    if(dw){
+      var r = integrate(currentShower, st, dw.start, dw.end, 20, true);
+      lam = r.lambda; bestAt = r.peakAt; bestRate = r.peakRate;
+      mi = moonInfo(new Date((dw.start.getTime() + dw.end.getTime())/2), st.lat, st.lon);
+    }else{
+      mi = moonInfo(anchor, st.lat, st.lon);
+    }
+    if(lam > maxL){ maxL = lam; }
+    rows.push({ off: i, anchor: anchor, lam: lam, bestAt: bestAt, bestRate: bestRate, moon: mi, dw: dw });
+  }
+
+  var bestIdx = 0;
+  for(var j = 1; j < rows.length; j++){ if(rows[j].lam > rows[bestIdx].lam){ bestIdx = j; } }
+
+  var html = "";
+  for(var k = 0; k < rows.length; k++){
+    var rw = rows[k];
+    var pct = maxL > 0 ? (rw.lam/maxL*100) : 0;
+    var tagText = rw.off === 0 ? "Peak" : (k === bestIdx ? "Best" : "");
+    html += '<div class="night' + (k === bestIdx ? " best" : "") + '">' +
+      '<div class="d">' + esc(fmtDayShort(rw.anchor)) + (tagText ? "<em>" + tagText + "</em>" : "") + '</div>' +
+      '<div class="g"><div class="bar"><span style="width:' + pct.toFixed(1) + '%"></span></div>' +
+      '<div class="meta">' + (rw.bestAt ? "best " + fmtTime(rw.bestAt) + ", " + fmtRate(rw.bestRate) + "/hr" : "radiant down") +
+      ' &middot; moon ' + Math.round(rw.moon.illum*100) + '%</div></div>' +
+      '<div class="c">' + (rw.lam >= 10 ? Math.round(rw.lam) : rw.lam.toFixed(1)) + '</div></div>';
+  }
+  el.nightList.innerHTML = html;
+
+  var bestRow = rows[bestIdx];
+  var peakRow = rows[5];
+  var v;
+  if(bestIdx === 5){
+    v = "<b>Peak night wins.</b> The night of " + esc(fmtDayShort(peakRow.anchor)) +
+        " holds both the maximum and the best sky, so there is nothing to trade off.";
+  }else if(bestRow.lam <= 0){
+    v = "<b>Nothing to choose between.</b> The radiant does not clear your horizon during dark hours on any of these nights.";
+  }else{
+    var margin;
+    if(peakRow.lam <= 0.05){
+      margin = "clears the peak night outright";
+    }else{
+      var ratio = bestRow.lam/peakRow.lam;
+      margin = ratio >= 3 ? "is worth about " + (Math.round(ratio*10)/10) + " times the peak night"
+                          : "beats the peak night by roughly " + Math.round((ratio - 1)*100) + " percent";
+    }
+    var dMoon = (peakRow.moon.illum - bestRow.moon.illum)*100;
+    var why = dMoon > 15
+      ? "The moon is " + Math.round(bestRow.moon.illum*100) + " percent lit that night against " +
+        Math.round(peakRow.moon.illum*100) + " percent at maximum."
+      : "Maximum lands outside your dark hours on the night it is dated to, so the neighbouring night catches more of it.";
+    v = "<b>Go out on " + esc(fmtDayShort(bestRow.anchor)) + ".</b> It " + margin + ". " + why;
+  }
+  el.nightsVerdict.innerHTML = v;
+}
+
+function renderYear(){
+  var now = new Date();
+  var year = now.getFullYear();
+  el.yearLabel.textContent = "Annual calendar " + year;
+  var list = SHOWERS.slice().sort(function(a, b){
+    return peakDate(a, year).getTime() - peakDate(b, year).getTime();
+  });
+  var html = "";
+  for(var i = 0; i < list.length; i++){
+    var sh = list[i];
+    var pk = peakDate(sh, year);
+    var mi = moonInfo(pk, st.lat, st.lon);
+    var pct = Math.round(mi.illum*100);
+    var verdict = pct < 25 ? "moon out of the way" : (pct < 60 ? "moon a partial problem" : "moon washes it out");
+    var past = pk.getTime() < now.getTime();
+    html += '<div class="yr' + (past ? " past" : "") + '" data-id="' + sh.id + '" role="button" tabindex="0">' +
+      '<span class="nm">' + esc(sh.name) + '</span>' +
+      '<span class="pk">' + esc(fmtDayShort(pk)) + '</span>' +
+      '<span class="sub">ZHR ' + sh.zhr + ' &middot; ' + sh.vel + ' km/s &middot; ' + esc(sh.winText) +
+      '<br><span class="moon">' + pct + ' percent moon at peak, ' + verdict + '</span></span></div>';
+  }
+  el.yearList.innerHTML = html;
+}
+
+function renderAll(){
+  currentShower = showerById(st.showerId);
+  renderPicker();
+  renderCountdown();
+  renderTonight();
+  renderSession();
+  renderNights();
+  renderYear();
+}
+
+/* ============================================================
+   9. EVENTS
+   ============================================================ */
+function clampInputs(){
+  var la = parseFloat(el.latIn.value);
+  var lo = parseFloat(el.lonIn.value);
+  if(isNaN(la)){ la = DEFAULTS.lat; }
+  if(isNaN(lo)){ lo = DEFAULTS.lon; }
+  st.lat = Math.max(-90, Math.min(90, la));
+  st.lon = Math.max(-180, Math.min(180, lo));
+  st.bortle = parseInt(el.bortleIn.value, 10) || 5;
+}
+function syncInputs(){
+  el.latIn.value = st.lat;
+  el.lonIn.value = st.lon;
+  el.bortleIn.value = String(st.bortle);
+  el.minIn.value = String(st.minutes);
+  document.documentElement.setAttribute("data-tint", st.tint);
+  el.tintBtn.setAttribute("aria-pressed", st.tint === "red" ? "true" : "false");
+  el.tintBtn.textContent = st.tint === "red" ? "Amber tint" : "Red tint";
+}
+
+["latIn","lonIn","bortleIn"].forEach(function(id){
+  el[id].addEventListener("change", function(){ clampInputs(); save(); syncInputs(); renderAll(); });
+});
+el.latIn.addEventListener("input", function(){ clampInputs(); save(); renderAll(); });
+el.lonIn.addEventListener("input", function(){ clampInputs(); save(); renderAll(); });
+
+el.minIn.addEventListener("input", function(){
+  st.minutes = parseInt(el.minIn.value, 10) || 60;
+  save();
+  renderSession();
+});
+
+el.showerSel.addEventListener("change", function(){
+  st.showerId = el.showerSel.value;
+  renderAll();
+});
+
+el.condBtn.addEventListener("click", function(){
+  var open = el.drawer.classList.toggle("open");
+  el.condBtn.setAttribute("aria-expanded", open ? "true" : "false");
+});
+
+el.tintBtn.addEventListener("click", function(){
+  st.tint = st.tint === "red" ? "amber" : "red";
+  save(); syncInputs();
+  renderTonight();
+});
+
+el.resetBtn.addEventListener("click", function(){
+  st.lat = DEFAULTS.lat; st.lon = DEFAULTS.lon; st.bortle = DEFAULTS.bortle;
+  save(); syncInputs(); renderAll();
+  el.geoMsg.textContent = "Back to Wichita, Kansas at Bortle 5.";
+});
+
+el.geoBtn.addEventListener("click", function(){
+  if(!navigator.geolocation){
+    el.geoMsg.textContent = "This browser will not share a location. Type your latitude and longitude instead.";
+    return;
+  }
+  el.geoMsg.textContent = "Asking the browser for your position.";
+  navigator.geolocation.getCurrentPosition(function(pos){
+    st.lat = Math.round(pos.coords.latitude*10)/10;
+    st.lon = Math.round(pos.coords.longitude*10)/10;
+    save(); syncInputs(); renderAll();
+    el.geoMsg.textContent = "Set to " + st.lat + DEG + ", " + st.lon + DEG +
+      ". Bortle class is still yours to set, since no browser can see your sky.";
+  }, function(){
+    el.geoMsg.textContent = "Location was declined or timed out. Type your latitude and longitude instead.";
+  }, { timeout: 10000, maximumAge: 600000 });
+});
+
+var tabs = document.querySelectorAll(".tab");
+Array.prototype.forEach.call(tabs, function(btn){
+  btn.addEventListener("click", function(){
+    Array.prototype.forEach.call(tabs, function(b){ b.setAttribute("aria-selected", "false"); });
+    btn.setAttribute("aria-selected", "true");
+    var target = btn.getAttribute("data-view");
+    ["tonight","session","nights","year"].forEach(function(v){
+      var node = document.getElementById("view-" + v);
+      if(v === target){ node.classList.add("on"); } else { node.classList.remove("on"); }
+    });
+  });
+});
+
+el.yearList.addEventListener("click", function(e){
+  var card = e.target.closest ? e.target.closest(".yr") : null;
+  if(!card){ return; }
+  st.showerId = card.getAttribute("data-id");
+  renderAll();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+el.yearList.addEventListener("keydown", function(e){
+  if(e.key !== "Enter" && e.key !== " "){ return; }
+  var card = e.target.closest ? e.target.closest(".yr") : null;
+  if(!card){ return; }
+  e.preventDefault();
+  st.showerId = card.getAttribute("data-id");
+  renderAll();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+/* ============================================================
+   10. BOOT
+   ============================================================ */
+load();
+if(!st.showerId){ st.showerId = openingShower(new Date()).id; }
+syncInputs();
+renderAll();
+
+setInterval(refreshCountdown, 1000);
+setInterval(function(){
+  renderCountdown();
+  renderTonight();
+  renderSession();
+}, 60000);
+
+})();
+</script>
+</body>
+</html>
